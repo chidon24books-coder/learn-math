@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק חלליות מתמטיקה</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #menuScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #1e1b4b, #581c87, #831843);
+            color: white;
+        }
+
+        #gameScreen {
+            display: none;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #1e1b4b, #581c87, #000000);
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .menu-text {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .level-button {
+            font-size: 1.25rem;
+            font-weight: bold;
+            padding: 1rem 2rem;
+            width: 300px;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .level-button:hover {
+            transform: scale(1.05);
+        }
+
+        .easy {
+            background-color: #22c55e;
+            color: white;
+        }
+
+        .easy:hover {
+            background-color: #16a34a;
+        }
+
+        .medium {
+            background-color: #eab308;
+            color: white;
+        }
+
+        .medium:hover {
+            background-color: #ca8a04;
+        }
+
+        .hard {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .hard:hover {
+            background-color: #dc2626;
+        }
+
+        .star {
+            position: absolute;
+            color: #fef08a;
+            font-size: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            z-index: 100;
+        }
+
+        #question {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(147, 51, 234, 0.8);
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border: 4px solid #fbbf24;
+            z-index: 100;
+        }
+
+        #playerShip {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 4rem;
+        }
+
+        .enemy-ship {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .enemy-ship:hover {
+            transform: scale(1.1);
+        }
+
+        .ship-container {
+            background: #1f2937;
+            border: 4px solid #22d3ee;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.5);
+        }
+
+        .ship-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .ship-value {
+            color: white;
+            font-weight: bold;
+            font-size: 1.25rem;
+        }
+
+        .missile {
+            position: absolute;
+            font-size: 1.5rem;
+        }
+
+        #feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 6rem;
+            z-index: 200;
+            animation: bounce 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        #backButton {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: #4b5563;
+            color: white;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        #backButton:hover {
+            background: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- מסך תפריט -->
+    <div id="menuScreen">
+        <h1>🚀 משחק חלליות מתמטיקה 🚀</h1>
+        <p class="menu-text">בחר רמת קושי:</p>
+        <div class="button-container">
+            <button class="level-button easy" onclick="startGame('easy')">🐢 קל - חלליות איטיות</button>
+            <button class="level-button medium" onclick="startGame('medium')">🚀 בינוני - חלליות מהירות</button>
+            <button class="level-button hard" onclick="startGame('hard')">⚡ קשה - מצא את התרגיל!</button>
+        </div>
+    </div>
+
+    <!-- מסך משחק -->
+    <div id="gameScreen">
+        <div id="stars"></div>
+        <div id="score">ניקוד: 0</div>
+        <div id="question"></div>
+        <div id="playerShip">🚀</div>
+        <div id="feedback"></div>
+        <button id="backButton" onclick="backToMenu()">חזרה לתפריט</button>
+    </div>
+
+    <script>
+        let difficulty = null;
+        let score = 0;
+        let currentQuestion = null;
+        let enemyShips = [];
+        let missiles = [];
+        let gameLoop = null;
+        let speeds = {
+            easy: 0.5,
+            medium: 1.5,
+            hard: 2.5
+        };
+
+        // יצירת כוכבים ברקע
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            starsContainer.innerHTML = '';
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = '★';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // יצירת שאלה
+        function generateQuestion() {
+            const num1 = Math.floor(Math.random() * 20) + 1;
+            const num2 = Math.floor(Math.random() * 20) + 1;
+            const operations = ['+', '-', '×'];
+            const operation = operations[Math.floor(Math.random() * operations.length)];
+            
+            let answer, questionText;
+            
+            if (operation === '+') {
+                answer = num1 + num2;
+                questionText = `${num1} + ${num2}`;
+            } else if (operation === '-') {
+                const larger = Math.max(num1, num2);
+                const smaller = Math.min(num1, num2);
+                answer = larger - smaller;
+                questionText = `${larger} - ${smaller}`;
+            } else {
+                answer = num1 * num2;
+                questionText = `${num1} × ${num2}`;
+            }
+
+            return { question: questionText, answer };
+        }
+
+        // יצירת חלליות אויב
+        function createEnemyShips(correctAnswer) {
+            const answers = [correctAnswer];
+            while (answers.length < 3) {
+                const wrong = correctAnswer + Math.floor(Math.random() * 10) - 5;
+                if (wrong !== correctAnswer && !answers.includes(wrong) && wrong > 0) {
+                    answers.push(wrong);
+                }
+            }
+            
+            answers.sort(() => Math.random() - 0.5);
+            
+            return answers.map((ans, idx) => ({
+                id: Date.now() + idx,
+                value: ans,
+                isCorrect: ans === correctAnswer,
+                x: 100 + idx * 200,
+                y: -50,
+                destroyed: false,
+                element: null
+            }));
+        }
+
+        // יצירת מצב קשה
+        function generateHardMode() {
+            const num1 = Math.floor(Math.random() * 20) + 1;
+            const num2 = Math.floor(Math.random() * 20) + 1;
+            const operations = ['+', '-', '×'];
+            const operation = operations[Math.floor(Math.random() * operations.length)];
+            
+            let answer, correctQuestion;
+            
+            if (operation === '+') {
+                answer = num1 + num2;
+                correctQuestion = `${num1} + ${num2}`;
+            } else if (operation === '-') {
+                const larger = Math.max(num1, num2);
+                const smaller = Math.min(num1, num2);
+                answer = larger - smaller;
+                correctQuestion = `${larger} - ${smaller}`;
+            } else {
+                answer = num1 * num2;
+                correctQuestion = `${num1} × ${num2}`;
+            }
+
+            const questions = [correctQuestion];
+            while (questions.length < 3) {
+                const wrongNum = Math.floor(Math.random() * 20) + 1;
+                const wrongQ = `${wrongNum} ${operation} ${num2}`;
+                if (!questions.includes(wrongQ)) {
+                    questions.push(wrongQ);
+                }
+            }
+            
+            questions.sort(() => Math.random() - 0.5);
+            
+            return {
+                answer,
+                correctQuestion,
+                ships: questions.map((q, idx) => ({
+                    id: Date.now() + idx,
+                    value: q,
+                    isCorrect: q === correctQuestion,
+                    x: 100 + idx * 200,
+                    y: -50,
+                    destroyed: false,
+                    element: null
+                }))
+            };
+        }
+
+        // ציור חלליות אויב
+        function drawEnemyShips() {
+            enemyShips.forEach(ship => {
+                if (!ship.element && !ship.destroyed) {
+                    const shipDiv = document.createElement('div');
+                    shipDiv.className = 'enemy-ship';
+                    shipDiv.innerHTML = `
+                        <div class="ship-container">
+                            <div class="ship-icon">👾</div>
+                            <div class="ship-value">${ship.value}</div>
+                        </div>
+                    `;
+                    shipDiv.onclick = () => fireMissile(ship);
+                    ship.element = shipDiv;
+                    document.getElementById('gameScreen').appendChild(shipDiv);
+                }
+                
+                if (ship.element) {
+                    ship.element.style.left = ship.x + 'px';
+                    ship.element.style.top = ship.y + 'px';
+                }
+            });
+        }
+
+        // ירי טיל
+        function fireMissile(targetShip) {
+            const missile = {
+                id: Date.now(),
+                x: window.innerWidth / 2,
+                y: window.innerHeight - 100,
+                targetX: targetShip.x + 50,
+                targetY: targetShip.y + 25,
+                targetShip: targetShip.id,
+                element: null
+            };
+            
+            const missileDiv = document.createElement('div');
+            missileDiv.className = 'missile';
+            missileDiv.textContent = '🔥';
+            missile.element = missileDiv;
+            document.getElementById('gameScreen').appendChild(missileDiv);
+            
+            missiles.push(missile);
+        }
+
+        // הצגת פידבק
+        function showFeedback(isCorrect) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = isCorrect ? '😊' : '❌';
+            feedback.style.display = 'block';
+            
+            setTimeout(() => {
+                feedback.style.display = 'none';
+            }, 1000);
+        }
+
+        // שאלה חדשה
+        function nextQuestion() {
+            enemyShips.forEach(ship => {
+                if (ship.element) {
+                    ship.element.remove();
+                }
+            });
+            
+            if (difficulty === 'hard') {
+                const hardData = generateHardMode();
+                currentQuestion = { question: hardData.answer.toString(), answer: hardData.correctQuestion };
+                enemyShips = hardData.ships;
+            } else {
+                const q = generateQuestion();
+                currentQuestion = q;
+                enemyShips = createEnemyShips(q.answer);
+            }
+            
+            document.getElementById('question').textContent = 
+                difficulty === 'hard' ? `התשובה: ${currentQuestion.question}` : `${currentQuestion.question} = ?`;
+        }
+
+        // לולאת משחק
+        function update() {
+            // הזזת חלליות
+            enemyShips = enemyShips.filter(ship => {
+                if (ship.destroyed) {
+                    if (ship.element) ship.element.remove();
+                    return false;
+                }
+                
+                ship.y += speeds[difficulty];
+                
+                if (ship.y > window.innerHeight) {
+                    if (ship.element) ship.element.remove();
+                    endGame();
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            drawEnemyShips();
+            
+            // הזזת טילים
+            missiles = missiles.filter(missile => {
+                const dx = missile.targetX - missile.x;
+                const dy = missile.targetY - missile.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 10) {
+                    const hitShip = enemyShips.find(s => s.id === missile.targetShip);
+                    if (hitShip) {
+                        if (hitShip.isCorrect) {
+                            showFeedback(true);
+                            score += 10;
+                            document.getElementById('score').textContent = `ניקוד: ${score}`;
+                            setTimeout(nextQuestion, 1000);
+                        } else {
+                            showFeedback(false);
+                        }
+                        hitShip.destroyed = true;
+                    }
+                    if (missile.element) missile.element.remove();
+                    return false;
+                }
+                
+                const speed = 8;
+                missile.x += (dx / dist) * speed;
+                missile.y += (dy / dist) * speed;
+                
+                if (missile.element) {
+                    missile.element.style.left = missile.x + 'px';
+                    missile.element.style.top = missile.y + 'px';
+                }
+                
+                return true;
+            });
+        }
+
+        // התחלת משחק
+        function startGame(level) {
+            difficulty = level;
+            score = 0;
+            missiles = [];
+            
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            document.getElementById('score').textContent = `ניקוד: ${score}`;
+            document.getElementById('feedback').style.display = 'none';
+            
+            createStars();
+            nextQuestion();
+            
+            gameLoop = setInterval(update, 50);
+        }
+
+        // סיום משחק
+        function endGame() {
+            clearInterval(gameLoop);
+            alert(`המשחק נגמר! הניקוד שלך: ${score}`);
+            backToMenu();
+        }
+
+        // חזרה לתפריט
+        function backToMenu() {
+            clearInterval(gameLoop);
+            enemyShips.forEach(ship => {
+                if (ship.element) ship.element.remove();
+            });
+            missiles.forEach(missile => {
+                if (missile.element) missile.element.remove();
+            });
+            enemyShips = [];
+            missiles = [];
+            
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('gameScreen').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
